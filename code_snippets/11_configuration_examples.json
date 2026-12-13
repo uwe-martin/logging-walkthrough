@@ -1,0 +1,33 @@
+{
+  "_comment": "Example configuration files for mw::log (logging.json) and datarouter (log-channels.json)",
+
+  "app_logging_json_example": {
+    "appId": "LGGG",
+    "appDesc": "DLT Generator App",
+    "logMode": "kFile|kRemote",
+    "logLevel": "kVerbose",
+    "logLevelThresholdConsole": "kDebug",
+    "logFilePath": "/tmp",
+    "numberOfSlots": 8,
+    "slotSizeBytes": 2048,
+    "ringBufferSize": 2097152,
+    "contextConfigs": [
+      { "context": "LOGG", "logLevel": "kVerbose" }
+    ]
+  },
+
+  "config_discovery_order": [
+    "1. $MW_LOG_CONFIG_FILE",
+    "2. <cwd>/etc/logging.json",
+    "3. <cwd>/logging.json",
+    "4. <binary_dir>/../etc/logging.json",
+    "Fallback: /etc/ecu_logging_config.json -> built-in C++ defaults"
+  ],
+
+  "datarouter_log_channels_json_location": "<datarouter_bin>/../etc/log-channels.json",
+  "datarouter_log_channels_responsibilities": [
+    "Channel definitions (names, UDP multicast IP/port, source interface)",
+    "Per-channel default log-level thresholds & AppId/CtxId filter assignments",
+    "Per-channel bandwidth quota limits and drop-on-quota-exceeded policies"
+  ]
+}

@@ -1,0 +1,86 @@
+' *******************************************************************************
+' Copyright (c) 2026 Contributors to the Eclipse Foundation
+' SPDX-License-Identifier: Apache-2.0
+' *******************************************************************************
+' Custom diagram authored for the Eclipse S-Core Logging Walkthrough presentation.
+
+@startuml end_to_end_data_flows
+title Eclipse S-Core Logging — End-to-End Data Flows (Frontend -> Backend -> Sink)
+
+skinparam componentStyle rectangle
+skinparam backgroundColor #FEFEFE
+skinparam linetype ortho
+skinparam defaultFontSize 12
+skinparam package {
+  BackgroundColor #FAFAFA
+  BorderColor #888888
+}
+skinparam component {
+  BackgroundColor<<baselibs>> #E8F4FA
+  BorderColor<<baselibs>> #3B7EA1
+  BackgroundColor<<logging>> #FDEBD0
+  BorderColor<<logging>> #C87D28
+  BackgroundColor<<sink>> #E8F5E9
+  BorderColor<<sink>> #4CAF50
+  BackgroundColor<<custom>> #F3E5F5
+  BorderColor<<custom>> #8E24AA
+}
+
+package "Application Frontends" {
+  component "C++ App\nmw::log::LogInfo() / Logger\n-> LogStream (RAII)" as cpp_app <<baselibs>>
+  component "Rust App\nscore_log! macros" as rust_app <<baselibs>>
+  component "score_log_bridge\n(adapter.cpp FFI)" as rust_bridge <<logging>>
+  component "stdout_logger\n(Pure Rust FixedBuf)" as rust_stdout <<baselibs>>
+}
+
+package "Dispatch & Fan-Out (score_baselibs)" {
+  component "Runtime::GetRecorder()\nRegistryAwareRecorderFactory" as runtime <<baselibs>>
+  component "CompositeRecorder\n(Multiplexes SlotHandle\nacross up to 4 recorders)" as composite <<baselibs>>
+}
+
+package "Recorders & Backends" {
+  component "kConsole\nTextRecorder (TextFormat)\n+ FileOutputBackend (TextMsgBuilder)" as console_path <<baselibs>>
+  component "kFile\nFileRecorder (DLTFormat)\n+ FileOutputBackend (DltMsgBuilder)" as file_path <<logging>>
+  component "kRemote\nDataRouterRecorder (DLTFormat)\n+ DataRouterBackend\n+ SharedMemoryWriter" as remote_path <<logging>>
+  component "kSystem (Linux / QNX)\nTextRecorder (TextFormat)\n+ SyslogBackend / SlogBackend" as system_path <<logging>>
+  component "kCustom\nUser Recorder\n(+ optional Backend)" as custom_path <<custom>>
+}
+
+package "External Daemon & Sinks" {
+  component "stdout\n(STDOUT_FILENO)" as sink_stdout <<sink>>
+  component "Local .dlt File\n/tmp/<AppId>.dlt" as sink_file <<sink>>
+  component "datarouter Daemon\n(SHM Reader -> LogParser\n-> DltLogServer -> UdpStreamOutput)" as datarouter <<logging>>
+  component "UDP Multicast\n(DLT Network Stream)" as sink_udp <<sink>>
+  component "syslog(3) / slogger2\n(Native OS Logger)" as sink_sys <<sink>>
+  component "Custom Sink" as sink_custom <<custom>>
+}
+
+cpp_app -down-> runtime : StartRecord / Log / StopRecord
+rust_app -down-> rust_bridge : Log trait (FFI path)
+rust_bridge -down-> runtime : recorder_get / start / log_* / stop
+rust_app -right-> rust_stdout : Pure-Rust path
+rust_stdout -down-> sink_stdout : direct write
+
+runtime -down-> composite : >1 LogMode\n(or single recorder directly)
+composite -down-> console_path
+composite -down-> file_path
+composite -down-> remote_path
+composite -down-> system_path
+composite -down-> custom_path
+
+console_path -down-> sink_stdout : NonBlockingWriter\nwrite(1, ...)
+file_path -down-> sink_file : NonBlockingWriter\nwrite(fd, ...)
+remote_path -down-> datarouter : Lock-free SHM ring buffer\n+ mw::com control channel
+datarouter -down-> sink_udp : SOCK_DGRAM / IPPROTO_UDP
+system_path -down-> sink_sys : syslog() / slog2c()
+custom_path -down-> sink_custom
+
+legend bottom
+  |= Color |= Ownership / Role |
+  | <back:#E8F4FA>   </back> | **score_baselibs** (Frontend, Runtime, Console, FileOutputBackend, Rust facade) |
+  | <back:#FDEBD0>   </back> | **score_logging** (File/Remote/System backends, Rust bridge, datarouter daemon) |
+  | <back:#E8F5E9>   </back> | **Output Sinks** (stdout, local FS, UDP multicast, OS system logger) |
+  | <back:#F3E5F5>   </back> | **User Extension** (kCustom plugin or Runtime::SetRecorder override) |
+end legend
+
+@enduml

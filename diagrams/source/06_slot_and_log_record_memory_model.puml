@@ -1,0 +1,104 @@
+' *******************************************************************************
+' Copyright (c) 2026 Contributors to the Eclipse Foundation
+' SPDX-License-Identifier: Apache-2.0
+' *******************************************************************************
+' Custom diagram authored for the Eclipse S-Core Logging Walkthrough presentation.
+
+@startuml slot_and_log_record_memory_model
+title Slot Allocation & Zero-Copy LogRecord Memory Model
+
+skinparam backgroundColor #FEFEFE
+skinparam classAttributeIconSize 0
+skinparam defaultFontSize 12
+skinparam roundcorner 6
+
+package "Caller Stack (LogStream)" #F8CECC {
+  class "SlotHandle" as SlotHandle {
+    - recorder_to_slot_ : std::array<SlotIndex, 4>
+    - recorder_slot_available_ : std::bitset<4>
+    - selected_recorder_ : RecorderIdentifier
+    __
+    + GetSlotOfSelectedRecorder() : SlotIndex
+    + IsRecorderActive(recorder_id) : bool
+    ..
+    Opaque value handle (24 B, align 8)
+    No raw pointer exposed to caller
+  }
+}
+
+package "Backend Pre-Allocated Slot Pool (Heap Allocated Only at Startup)" #E8F4FA {
+  class "CircularAllocator<LogRecord>" as Allocator {
+    - claimed_sequence_ : std::atomic<std::size_t>
+    - buffer_ : std::vector<Slot<LogRecord>>
+    __
+    + AcquireSlotToWrite() : optional<size_t>
+    + GetUnderlyingBufferFor(slot) : LogRecord&
+    + ReleaseSlot(slot) : void
+    ..
+    Default: 8 slots x 2048 B
+    Bounded probe loop (<= buffer_.size())
+    Returns empty if all slots busy (no blocking)
+  }
+
+  class "Slot<LogRecord>" as Slot {
+    - data_ : LogRecord
+    - in_use_ : std::atomic<bool>
+    __
+    + TryUse() : bool  // CAS false -> true
+    + Release() : void // store(false, release)
+    + GetDataRef() : LogRecord&
+  }
+}
+
+package "Per-Slot Zero-Copy Record Layout" #FFF2CC {
+  class "LogRecord" as LogRecord {
+    - log_entry_ : LogEntry
+    - verbose_payload_ : VerbosePayload
+    __
+    + GetLogEntry() : LogEntry&
+    + GetVerbosePayload() : VerbosePayload&
+    ..
+    Custom Rule of Five:
+    SetupBuffer() preserves capacity &
+    rebinds verbose_payload_ to log_entry_.payload
+  }
+
+  class "LogEntry  <<SCORE_STRUCT_VISITABLE>>" as LogEntry {
+    + app_id : LoggingIdentifier
+    + ctx_id : LoggingIdentifier
+    + payload : ByteVector (std::vector<char>)
+    + num_of_args : uint8_t
+    + log_level : LogLevel
+    ..
+    Plain serializable struct for
+    SHM / static_reflection_with_serialization
+  }
+
+  class "VerbosePayload" as VerbosePayload {
+    - buffer_ : std::reference_wrapper<ByteVector>
+    __
+    + Put(data, len) : void
+    + RemainingCapacity() : size_t
+    + Reset() : void
+    ..
+    Non-owning bounded writer:
+    reserve() once at ctor; clamps writes
+    so std::vector never reallocates at runtime
+  }
+}
+
+SlotHandle ..> Allocator : SlotIndex selects\nelement in buffer_
+Allocator "1" *-- "N" Slot : owns pre-allocated\nvector
+Slot "1" *-- "1" LogRecord : owns
+LogRecord *-- LogEntry
+LogRecord *-- VerbosePayload
+VerbosePayload --> LogEntry : buffer_ references\nlog_entry_.payload\n(zero-copy!)
+
+note bottom of Slot
+  Release timing differs by backend:
+  • DataRouter / Syslog / Slog: ReleaseSlot() immediately in FlushSlot()
+  • FileOutputBackend (Console / File): Slot stays in_use_=true until
+    SlotDrainer + NonBlockingWriter finish all write() spans
+end note
+
+@enduml
