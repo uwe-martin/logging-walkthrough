@@ -1,0 +1,479 @@
+digraph logging_concrete_sphinx_linkages_309 {
+  graph [
+    label="Eclipse S-Core Logging Feature — Concrete Sphinx-Needs Linkages (with Issue #309 Changes)\nscore_platform (0.7.8)  |  score_logging (docs/feature-architecture-diagrams-309 @ 8d80622f)  |  score_baselibs (main @ 2bc0dbaa)",
+    labelloc="t",
+    fontsize=16,
+    fontname="Helvetica-Bold",
+    rankdir="TB",
+    splines=true,
+    nodesep=0.32,
+    ranksep=0.55,
+    pad=0.30,
+    compound=true
+  ];
+
+  node [
+    shape=box,
+    style="rounded,filled",
+    fontname="Helvetica",
+    fontsize=9.5,
+    margin="0.11,0.07",
+    penwidth=1.3
+  ];
+
+  edge [
+    fontname="Helvetica",
+    fontsize=8.2,
+    arrowsize=0.72,
+    penwidth=1.15
+  ];
+
+  // =========================================================================
+  // REPO 1: score_platform (TOP)
+  // =========================================================================
+  subgraph cluster_platform {
+    label="Repository: score_platform (0.7.8) — External Needs (features/log_and_trace/)";
+    style="rounded,filled";
+    fillcolor="#F4F6FB";
+    color="#3949AB";
+    penwidth=1.8;
+    fontname="Helvetica-Bold";
+    fontsize=11;
+
+    stkh_reqs [
+      label=<<b>stkh_req (6 referenced)</b><br/>
+        <font point-size="8.2">logging_support, boot_logging, prog_languages, safe_comput, security_features, enable_cooperation</font>>,
+      fillcolor="#DCEEFF", color="#1E5AA8"
+    ];
+
+    feat_req_covered [
+      label=<<b>feat_req (11 fulfilled by feat_arc_*)</b><br/>
+        <font point-size="8.2">asil_support [ASIL_B], log_sources_user_app [QM],<br/>
+        compat_dlt, resource_runtime, resource_performance,<br/>
+        config_on_demand, severity_levels, filtering_log_levels,<br/>
+        log_sinks_console, log_sinks_network, error_handling_isolation</font><br/>
+        <font point-size="8" color="#00695C"><b>ALL 10 Issue #309 reqs + log_sources_user_app covered</b></font>>,
+      fillcolor="#C8E6FA", color="#00695C", penwidth=2.0
+    ];
+
+    feat_req_remaining [
+      label=<<b>feat_req (35 other logging reqs) [QM]</b><br/>
+        <font point-size="8.2">log_sinks_{local_fs,stdout,cloud_drive}, compat_{languages,os},<br/>
+        config_{buffer_size,entity_id,custom_types,fallback,...},<br/>
+        message_loss_*, timestamping_*, security_log_access, ...</font><br/>
+        <font point-size="8" color="#546E7A">outside #309 scope (no feat_arc_* link yet)</font>>,
+      fillcolor="#ECEFF1", color="#78909C", style="rounded,filled,dashed"
+    ];
+
+    feat_lt [
+      label=<<b>feat__log_and_trace</b> [ASIL_B]<br/>
+        <font point-size="8.2">uses: baselibs__filesystem, baselibs__json</font>>,
+      fillcolor="#C8E6C9", color="#2E7D32", penwidth=1.8
+    ];
+
+    lai_cpp [
+      label=<<b>logic_arc_int__log_cpp__logging</b> [ASIL_B]<br/>
+        <font point-size="8.2">+ logic_arc_int_op__logging__log</font>>,
+      fillcolor="#DCEDC8", color="#33691E"
+    ];
+
+    lai_rust [
+      label=<<b>logic_arc_int__log_rust__logging_rust</b> [ASIL_B]<br/>
+        <font point-size="8" color="#00695C">now included by feat_arc_sta (#309)</font><br/>
+        <font point-size="8" color="#B71C1C"><b>GAP: still no comp :implements: this</b></font>>,
+      fillcolor="#FFF3E0", color="#C62828", style="rounded,filled,dashed"
+    ];
+
+    lai_trace [
+      label=<<i>logic_arc_int__tracing__tracing</i> [ASIL_B]<br/>
+        <font point-size="8">+ op__tracing__trace (tracing side)</font>>,
+      fillcolor="#F1F8E9", color="#7CB342", style="rounded,filled,dotted"
+    ];
+  }
+
+  // Platform internal edges
+  stkh_reqs -> feat_req_covered   [label=" derived_from", dir=back, color="#1E5AA8"];
+  stkh_reqs -> feat_req_remaining [label=" derived_from", dir=back, color="#1E5AA8"];
+  stkh_reqs -> feat_lt            [style=invis];
+  feat_req_covered   -> lai_cpp   [label=" fulfils (3/5)", dir=back, color="#00695C", style=dashed];
+  feat_req_remaining -> lai_cpp   [label=" fulfils (2/5)", dir=back, color="#00695C", style=dashed];
+  feat_req_covered   -> lai_rust  [label=" fulfils (3/5)", dir=back, color="#00695C", style=dashed];
+  feat_req_remaining -> lai_rust  [label=" fulfils (2/5)", dir=back, color="#00695C", style=dashed];
+  feat_lt -> lai_cpp   [label=" included_by", dir=back, color="#33691E"];
+  feat_lt -> lai_rust  [label=" included_by", dir=back, color="#33691E"];
+  feat_lt -> lai_trace [label=" included_by", dir=back, color="#7CB342", style=dotted];
+
+  // =========================================================================
+  // REPO 2: score_baselibs (RIGHT COLUMN — unchanged)
+  // =========================================================================
+  subgraph cluster_baselibs {
+    label="Repository: score_baselibs (main @ 2bc0dbaa)\nscore/mw/log/docs/";
+    style="rounded,filled";
+    fillcolor="#FFFBF2";
+    color="#EF6C00";
+    penwidth=1.8;
+    fontname="Helvetica-Bold";
+    fontsize=11;
+
+    comp_log [
+      label=<<b>comp__log</b> [ASIL_B]<br/>
+        <font point-size="8.2">Log Frontend (C++ &amp; Rust bridge)</font><br/>
+        <font point-size="8" color="#B71C1C">no :implements: link to logic_arc_int</font>>,
+      fillcolor="#C8E6C9", color="#2E7D32", penwidth=1.7
+    ];
+
+    bl_reqs [
+      label=<<b>comp_req__log__* (18)</b><br/>
+        <font point-size="8.2">1 ASIL_B, 17 QM  |  16/18 fulfilled<br/>
+        (compat_os, timestamp_local unfulfilled)</font>>,
+      fillcolor="#DCEEFF", color="#1E5AA8"
+    ];
+
+    bl_arc_sta_top [
+      label=<<b>comp_arc_sta__log__static_view</b> [ASIL_B]<br/>
+        <font point-size="8.2">architecture/component_architecture.rst<br/>
+        fulfils ONLY compat_languages</font><br/>
+        <font point-size="8" color="#B71C1C">tag mismatch: +tags: logging vs :tags: log</font>>,
+      fillcolor="#B2DFDB", color="#00695C"
+    ];
+
+    bl_arc_dd [
+      label=<<b>comp_arc_* in detailed_design/*.rst</b> [ASIL_B]<br/>
+        <font point-size="8.2">6 comp_arc_sta (cpp_configuration, cpp_recorders,<br/>
+        cpp_console_logging, cpp_frontend_deps,<br/>
+        cpp_backend_registration, class_diagram)<br/>
+        9 comp_arc_dyn (cpp_*, log_op, log_to_level)</font>>,
+      fillcolor="#B2DFDB", color="#00695C"
+    ];
+
+    bl_safety [
+      label=<<b>Safety Analysis</b><br/>
+        <font point-size="8.2">5 aou_req__log__* [ASIL_B] (unlinked)</font><br/>
+        <font point-size="8" color="#B71C1C">fmea.rst, dfa.rst: unfilled templates</font>>,
+      fillcolor="#FFE0B2", color="#E65100", style="rounded,filled,dashed"
+    ];
+
+    bl_ut [
+      label=<<b>Unit Tests (GTest)</b><br/>
+        <font point-size="8.2">53 RecordProperty("PartiallyVerifies")<br/>
+        covers 16/18 comp_req__log__*</font>>,
+      fillcolor="#E1BEE7", color="#6A1B9A"
+    ];
+  }
+
+  // =========================================================================
+  // REPO 3: score_logging (WITH ISSUE #309 CHANGES)
+  // =========================================================================
+  subgraph cluster_logging {
+    label="Repository: score_logging (docs/feature-architecture-diagrams-309 @ 8d80622f)";
+    style="rounded,filled";
+    fillcolor="#F7FAF8";
+    color="#1B5E20";
+    penwidth=1.8;
+    fontname="Helvetica-Bold";
+    fontsize=11;
+
+    // -- Feature Architecture & Module (UPDATED FOR ISSUE #309) --
+    subgraph cluster_log_feat_mod {
+      label="Feature Architecture & Module (docs/features/logging/, docs/module/) — UPDATED (#309)";
+      style="rounded,filled";
+      fillcolor="#E0F7FA";
+      color="#00796B";
+      penwidth=1.8;
+      fontsize=10;
+
+      feat_arc_sta [
+        label=<<b>feat_arc_sta__logging__static_view</b> [ASIL_B] <font color="#00695C"><b>[UPDATED #309]</b></font><br/>
+          <font point-size="8.2">includes ALL 4 logging logic_arc_int (C++, Rust, SHM, msg_client)<br/>
+          fulfils 5 feat_reqs (log_sources_user_app, asil_support, compat_dlt,<br/>
+          resource_runtime, resource_performance)  |  :+tags: logging</font>>,
+        fillcolor="#80DEEA", color="#006064", penwidth=2.2
+      ];
+
+      feat_arc_dyn_act [
+        label=<<b>feat_arc_dyn__logging__backend_activation</b> [QM] <font color="#00695C"><b>[NEW #309]</b></font><br/>
+          <font point-size="8.2">fulfils 1: config_on_demand  |  :+tags: logging<br/>
+          _assets/feat_backend_activation_sequence.puml</font>>,
+        fillcolor="#A7FFEB", color="#00695C", penwidth=2.0
+      ];
+
+      feat_arc_dyn_filt [
+        label=<<b>feat_arc_dyn__logging__filtering_and_routing</b> [QM] <font color="#00695C"><b>[NEW #309]</b></font><br/>
+          <font point-size="8.2">fulfils 6: severity_levels, filtering_log_levels, log_sinks_{console,network},<br/>
+          compat_dlt, resource_performance  |  :+tags: logging<br/>
+          _assets/feat_log_filtering_and_routing_sequence.puml</font>>,
+        fillcolor="#A7FFEB", color="#00695C", penwidth=2.0
+      ];
+
+      feat_arc_dyn_iso [
+        label=<<b>feat_arc_dyn__logging__error_isolation</b> [ASIL_B] <font color="#00695C"><b>[NEW #309]</b></font><br/>
+          <font point-size="8.2">fulfils 3: error_handling_isolation, asil_support, resource_runtime<br/>
+          :+tags: logging  |  _assets/feat_error_isolation_sequence.puml</font>>,
+        fillcolor="#A7FFEB", color="#00695C", penwidth=2.0
+      ];
+
+      dec_recs [
+        label=<<b>dec_rec (2, unlinked)</b><br/>
+          <font point-size="8.2">DR-001: explicit_init<br/>
+          DR-002: dlt_transport_evolution</font>>,
+        fillcolor="#ECEFF1", color="#546E7A"
+      ];
+
+      mod_logging [
+        label=<<b>mod__logging</b> [ASIL_B]<br/>
+          <font point-size="8.2">docs/module/index.rst</font>>,
+        fillcolor="#C8E6C9", color="#2E7D32", penwidth=1.7
+      ];
+
+      mod_view_sta [
+        label=<<b>mod_view_sta__logging__static_view</b><br/>
+          <font point-size="8.2">includes all 3 components</font>>,
+        fillcolor="#B2DFDB", color="#00695C"
+      ];
+
+      mod_vrep [
+        label=<<b>mod_vrep__logging__report</b> [ASIL_B]<br/>
+          <font point-size="8.2">docs/verification_report/</font>>,
+        fillcolor="#E1BEE7", color="#6A1B9A"
+      ];
+    }
+
+    // -- Component: mw_log_backend --
+    subgraph cluster_mw_log_backend {
+      label="Component: comp__mw_log_backend (docs/components/mw_log/)";
+      style="rounded,filled";
+      fillcolor="#F1F8E9";
+      color="#2E7D32";
+      penwidth=1.3;
+      fontsize=10;
+
+      comp_mw_log [
+        label=<<b>comp__mw_log_backend</b> [ASIL_B]>,
+        fillcolor="#C8E6C9", color="#2E7D32", penwidth=1.7
+      ];
+
+      lai_internal [
+        label=<<b>Internal logic_arc_int (2)</b> [ASIL_B]<br/>
+          <font point-size="8.2">logic_arc_int__logging__shared_memory<br/>
+          logic_arc_int__logging__datarouter_msg_client</font>>,
+        fillcolor="#DCEDC8", color="#33691E"
+      ];
+
+      mw_reqs [
+        label=<<b>comp_req__log__* (18)</b><br/>
+          <font point-size="8.2">8 ASIL_B, 10 QM  |  :+tags: mw_log_backend<br/>
+          17/18 fulfilled (remote_backend_activation unfulfilled)</font>>,
+        fillcolor="#DCEEFF", color="#1E5AA8"
+      ];
+
+      mw_arc_sta [
+        label=<<b>comp_arc_sta__log__sv</b> [ASIL_B]<br/>
+          <font point-size="8.2">fulfils 14 comp_req__log__*</font>>,
+        fillcolor="#B2DFDB", color="#00695C"
+      ];
+
+      mw_arc_dyn [
+        label=<<b>comp_arc_dyn__log__* (3)</b><br/>
+          <font point-size="8.2">datarouter_log_call [ASIL_B] (7)<br/>
+          datarouter_connect [ASIL_B] (3)<br/>
+          system_log_call [QM] (1)</font>>,
+        fillcolor="#B2DFDB", color="#00695C"
+      ];
+
+      mw_saf_gap [
+        label=<<b>Safety / Detailed Design Gaps</b><br/>
+          <font point-size="8" color="#B71C1C">fmea/dfa/aou: templates  |  design/*.md: unlinked (#313)</font>>,
+        fillcolor="#FFF3E0", color="#E65100", style="rounded,filled,dashed"
+      ];
+    }
+
+    // -- Component: datarouter --
+    subgraph cluster_datarouter {
+      label="Component: comp__datarouter (docs/components/datarouter/)";
+      style="rounded,filled";
+      fillcolor="#F1F8E9";
+      color="#2E7D32";
+      penwidth=1.3;
+      fontsize=10;
+
+      comp_dr [
+        label=<<b>comp__datarouter</b> [QM]>,
+        fillcolor="#C8E6C9", color="#2E7D32", penwidth=1.7
+      ];
+
+      dr_reqs [
+        label=<<b>comp_req__data_router__* (9)</b><br/>
+          <font point-size="8.2">9 QM  |  :+tags: datarouter  |  9/9 fulfilled</font>>,
+        fillcolor="#DCEEFF", color="#1E5AA8"
+      ];
+
+      dr_arc_sta [
+        label=<<b>comp_arc_sta__data_router__sv</b> [QM]<br/>
+          <font point-size="8.2">fulfils all 9 comp_req__data_router__*</font>>,
+        fillcolor="#B2DFDB", color="#00695C"
+      ];
+
+      dr_arc_dyn [
+        label=<<b>comp_arc_dyn__data_router__* (3)</b><br/>
+          <font point-size="8.2">message_processing (3)<br/>
+          client_session (1)<br/>
+          message_filtering (3)</font>>,
+        fillcolor="#B2DFDB", color="#00695C"
+      ];
+    }
+
+    // -- Verification in logging --
+    subgraph cluster_log_tests {
+      label="Verification in score_logging (GTest & pytest)";
+      style="rounded,filled";
+      fillcolor="#F3E5F5";
+      color="#6A1B9A";
+      penwidth=1.3;
+      fontsize=10;
+
+      log_ut [
+        label=<<b>Unit Tests (GTest)</b><br/>
+          <font point-size="8.2">RecordProperty("PartiallyVerifies", ...)<br/>
+          mw_log backend &amp; datarouter unit tests</font>>,
+        fillcolor="#E1BEE7", color="#6A1B9A"
+      ];
+
+      log_ct [
+        label=<<b>Component Tests (pytest)</b><br/>
+          <font point-size="8.2">score/test/component/{mw_log,datarouter}/*.py<br/>
+          fully_verifies &amp; partially_verifies</font>>,
+        fillcolor="#E1BEE7", color="#6A1B9A"
+      ];
+    }
+  }
+
+  // =========================================================================
+  // VERTICAL STRUCTURAL ORDERING
+  // =========================================================================
+  lai_cpp   -> feat_arc_sta [label=" includes", dir=back, color="#006064", penwidth=1.6];
+  lai_rust  -> feat_arc_sta [label=" includes (#309)", dir=back, color="#00897B", penwidth=1.6];
+  lai_trace -> mod_logging  [style=invis];
+
+  feat_arc_sta -> feat_arc_dyn_act  [style=invis];
+  feat_arc_sta -> feat_arc_dyn_filt [style=invis];
+  feat_arc_sta -> feat_arc_dyn_iso  [style=invis];
+  mod_logging  -> dec_recs          [style=invis];
+
+  feat_arc_dyn_filt -> comp_mw_log [style=invis];
+  mod_vrep          -> comp_dr     [style=invis];
+
+  // =========================================================================
+  // FEATURE ARCHITECTURE & MODULE LINKS (ISSUE #309 HIGHLIGHTED IN TEAL)
+  // =========================================================================
+  feat_lt          -> feat_arc_sta      [label=" belongs_to", dir=back, color="#2E7D32", penwidth=1.4, constraint=false];
+  feat_req_covered -> feat_arc_sta      [label=" fulfils (5) [#309]", dir=back, color="#00897B", penwidth=1.8, constraint=false];
+  feat_arc_sta     -> lai_internal      [label=" includes (2) [#309]", color="#00897B", penwidth=1.7, constraint=false];
+
+  feat_lt          -> feat_arc_dyn_act  [label=" belongs_to", dir=back, color="#00897B", style=dashed, constraint=false];
+  feat_lt          -> feat_arc_dyn_filt [label=" belongs_to", dir=back, color="#00897B", style=dashed, constraint=false];
+  feat_lt          -> feat_arc_dyn_iso  [label=" belongs_to", dir=back, color="#00897B", style=dashed, constraint=false];
+
+  feat_req_covered -> feat_arc_dyn_act  [label=" fulfils (1) [#309]", dir=back, color="#00897B", penwidth=1.7, constraint=false];
+  feat_req_covered -> feat_arc_dyn_filt [label=" fulfils (6) [#309]", dir=back, color="#00897B", penwidth=1.7, constraint=false];
+  feat_req_covered -> feat_arc_dyn_iso  [label=" fulfils (3) [#309]", dir=back, color="#00897B", penwidth=1.7, constraint=false];
+
+  mod_logging -> mod_view_sta [label=" belongs_to", dir=back, color="#00695C"];
+  mod_logging -> mod_vrep     [label=" belongs_to", dir=back, color="#6A1B9A"];
+  mod_logging -> comp_mw_log  [label=" includes", color="#2E7D32", penwidth=1.4];
+  mod_logging -> comp_dr      [label=" includes", color="#2E7D32", penwidth=1.4];
+  mod_logging -> comp_log     [label=" includes\n(cross-repo)", color="#EF6C00", penwidth=1.5];
+
+  // =========================================================================
+  // COMPONENT -> PLATFORM FEATURE & INTERFACE LINKS
+  // =========================================================================
+  feat_lt -> comp_log    [label=" belongs_to", dir=back, color="#EF6C00", penwidth=1.4];
+  feat_lt -> comp_mw_log [label=" belongs_to", dir=back, color="#2E7D32", constraint=false];
+  feat_lt -> comp_dr     [label=" belongs_to", dir=back, color="#2E7D32", constraint=false];
+
+  lai_cpp          -> comp_mw_log  [label=" implements", dir=back, color="#33691E", constraint=false];
+  comp_mw_log      -> lai_internal [label=" implements (2)", color="#33691E"];
+  comp_dr          -> lai_internal [label=" uses (2)", color="#33691E", style=dashed, constraint=false];
+  feat_lt          -> lai_internal [label=" included_by", dir=back, color="#33691E", constraint=false];
+  feat_req_covered -> lai_internal [label=" fulfils (asil_support)", dir=back, color="#00695C", style=dashed, constraint=false];
+
+  // =========================================================================
+  // COMPONENT REQUIREMENTS & ARCHITECTURE LINKS
+  // =========================================================================
+  // baselibs: comp__log
+  feat_req_covered   -> bl_reqs [label=" derived_from (1)", dir=back, color="#1E5AA8", constraint=false];
+  feat_req_remaining -> bl_reqs [label=" derived_from (13)", dir=back, color="#1E5AA8", constraint=false];
+  comp_log -> bl_reqs        [label=" satisfied_by", dir=back, color="#1E5AA8", style=dashed];
+  comp_log -> bl_arc_sta_top [label=" belongs_to", dir=back, color="#00695C"];
+  comp_log -> bl_arc_dd      [label=" belongs_to", dir=back, color="#00695C"];
+  bl_reqs  -> bl_arc_sta_top [label=" fulfils (1)", dir=back, color="#00695C"];
+  bl_reqs  -> bl_arc_dd      [label=" fulfils (16)", dir=back, color="#00695C"];
+  bl_arc_sta_top -> bl_safety [style=invis];
+  bl_arc_dd      -> bl_ut     [style=invis];
+
+  // logging: mw_log_backend
+  feat_req_covered   -> mw_reqs [label=" derived_from (11)", dir=back, color="#1E5AA8", constraint=false];
+  feat_req_remaining -> mw_reqs [label=" derived_from (4)", dir=back, color="#1E5AA8", constraint=false];
+  comp_mw_log -> mw_reqs    [label=" satisfied_by", dir=back, color="#1E5AA8", style=dashed];
+  comp_mw_log -> mw_arc_sta [label=" belongs_to", dir=back, color="#00695C"];
+  comp_mw_log -> mw_arc_dyn [label=" belongs_to", dir=back, color="#00695C"];
+  mw_reqs -> mw_arc_sta [label=" fulfils (14)", dir=back, color="#00695C"];
+  mw_reqs -> mw_arc_dyn [label=" fulfils (9 unique)", dir=back, color="#00695C"];
+  mw_arc_sta -> mw_saf_gap [style=invis];
+
+  // logging: datarouter
+  feat_req_covered   -> dr_reqs [label=" derived_from (3)", dir=back, color="#1E5AA8", constraint=false];
+  feat_req_remaining -> dr_reqs [label=" derived_from (7)", dir=back, color="#1E5AA8", constraint=false];
+  comp_dr -> dr_reqs    [label=" satisfied_by", dir=back, color="#1E5AA8", style=dashed];
+  comp_dr -> dr_arc_sta [label=" belongs_to", dir=back, color="#00695C"];
+  comp_dr -> dr_arc_dyn [label=" belongs_to", dir=back, color="#00695C"];
+  dr_reqs -> dr_arc_sta [label=" fulfils (9/9)", dir=back, color="#00695C"];
+  dr_reqs -> dr_arc_dyn [label=" fulfils (6 unique)", dir=back, color="#00695C"];
+
+  // =========================================================================
+  // VERIFICATION LINKS
+  // =========================================================================
+  mw_reqs    -> log_ut [label=" partially_verifies", dir=back, color="#6A1B9A"];
+  dr_reqs    -> log_ut [label=" partially_verifies", dir=back, color="#6A1B9A"];
+
+  mw_reqs    -> log_ct [label=" fully_verifies", dir=back, color="#6A1B9A"];
+  mw_arc_sta -> log_ct [label=" partially_verifies", dir=back, color="#6A1B9A", style=dashed];
+  mw_arc_dyn -> log_ct [label=" partially_verifies", dir=back, color="#6A1B9A", style=dashed];
+  dr_reqs    -> log_ct [label=" fully_verifies", dir=back, color="#6A1B9A"];
+  dr_arc_sta -> log_ct [label=" fully/partially", dir=back, color="#6A1B9A", style=dashed];
+  dr_arc_dyn -> log_ct [label=" fully/partially", dir=back, color="#6A1B9A", style=dashed];
+
+  // Cross-repo component test verification into baselibs & platform
+  bl_arc_sta_top   -> log_ct [label=" fully_verifies\n(cross-repo)", dir=back, color="#8E24AA", style=dashed, constraint=false];
+  bl_arc_dd        -> log_ct [label=" fully/partially\n(cross-repo)", dir=back, color="#8E24AA", style=dashed, constraint=false];
+  feat_req_covered -> log_ct [label=" fully_verifies (1:\nlog_sinks_console)", dir=back, color="#8E24AA", style=dotted, constraint=false];
+
+  // Baselibs unit tests
+  bl_reqs -> bl_ut [label=" partially_verifies (16/18)", dir=back, color="#6A1B9A"];
+
+  // =========================================================================
+  // LEGEND
+  // =========================================================================
+  subgraph cluster_legend {
+    label="Legend";
+    style="rounded,filled";
+    fillcolor="#FAFAFA";
+    color="#9E9E9E";
+    fontsize=9.5;
+    fontname="Helvetica-Bold";
+
+    leg_note [
+      shape=plaintext,
+      fillcolor="#FAFAFA",
+      label=<
+        <table border="0" cellborder="0" cellspacing="2" cellpadding="2">
+          <tr><td align="left"><b>Arrow direction:</b> Always points <i>declaring need -&gt; referenced need</i> (actual Sphinx attribute direction).</td></tr>
+          <tr><td align="left"><b><font color="#00695C">Bright teal / cyan bold boxes &amp; thick teal edges:</font></b> Added or updated by Issue #309 (<font face="Courier">docs/feature-architecture-diagrams-309</font>).</td></tr>
+          <tr><td align="left"><b>Colors:</b>  Blue = Requirements  |  Green = Feature / Module / Components / Interfaces  |  Teal = Arch Views  |  Purple = Verification  |  Orange = Safety / AoU</td></tr>
+          <tr><td align="left"><b><font color="#B71C1C">Red dashed boxes:</font></b> Pre-existing gaps outside Issue #309 scope (Rust <font face="Courier">:implements:</font>, template FMEA/DFA, #313 detailed design).</td></tr>
+        </table>
+      >
+    ];
+  }
+
+  log_ct -> leg_note [style=invis];
+}

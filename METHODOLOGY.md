@@ -8,10 +8,12 @@ This document explains the end-to-end process used to build `PLAYBOOK.md` and it
 
 All architecture facts, requirement tables, diagrams, and code excerpts were verified directly against local clones of both repositories (no assumptions or synthetic APIs):
 
-| Repository | Local Path Used | Branch | Baseline Commit | Scope Covered |
+| Repository | Local Path Used | Branch / Version | Baseline Commit | Scope Covered |
 |---|---|---|---|---|
-| `eclipse-score/logging` | `../logging-fork` | `docs/clarify_kfile_test_dlt_writer` | `280f58a` | Concrete backends (`file`, `remote`, `syslog`, `slog`, `custom`), `score_log_bridge`, `datarouter` daemon, feature/backend/datarouter requirements, component tests |
-| `eclipse-score/baselibs` | `../baselibs-fork` | `main` | `2bc0dbaa` | C++ frontend (`mw::log`), `Runtime`, `backend_table`, `RegistryAwareRecorderFactory`, `CompositeRecorder`, `Slot`/`CircularAllocator`/`LogRecord`, `TextRecorder`, `FileOutputBackend`/`SlotDrainer`, Rust `score_log` + `stdout_logger`, frontend requirements |
+| `eclipse-score/logging` | `../logging-fork` | `main` (`623a8884`) & `docs/feature-architecture-diagrams-309` (`8d80622f`) | `623a8884` / `8d80622f` | Concrete backends (`file`, `remote`, `syslog`, `slog`, `custom`), `score_log_bridge`, `datarouter` daemon, requirements, component tests, current (`main`) & proposed (#309) feature architecture linkages |
+| `eclipse-score/baselibs` | `../baselibs-fork` | `main` | `2bc0dbaa` | C++ frontend (`mw::log`), `Runtime`, `backend_table`, `RegistryAwareRecorderFactory`, `CompositeRecorder`, `Slot`/`CircularAllocator`/`LogRecord`, `TextRecorder`, `FileOutputBackend`/`SlotDrainer`, Rust `score_log` + `stdout_logger`, frontend requirements & architecture docs |
+| `eclipse-score/score` (`score_platform`) | Bazel external cache (`score_platform+/needs.json`) | `0.7.8` | — | `feat__log_and_trace`, 46 logging `feat_req`s, public C++/Rust `logic_arc_int`s, stakeholder requirement links |
+| `eclipse-score/docs-as-code` (`score_docs_as_code`) | Bazel external cache (`metamodel.yaml`) | `9.2.0` | — | Authoritative Sphinx-Needs metamodel (`mandatory_links`, `optional_links`, work products, inspection & verification rules) |
 
 ---
 
@@ -44,10 +46,13 @@ Instead of summarizing requirements from memory, we extracted every requirement 
 
 ### Step 3 — Diagram Selection, Authoring & Rendering
 1. **Audit of existing `.puml` assets**: Both repos contain ~80 PlantUML files. We inspected candidate diagrams to filter out outdated/redundant/overly granular ones and selected **14 high-value diagrams** that match the current implementation cleanly.
-2. **Custom gap-filling diagrams (2)**: Where no single existing `.puml` covered a cross-cutting concept cleanly for a slide, we authored two new PlantUML diagrams:
+2. **Custom gap-filling & traceability diagrams (5)**: Where no single existing `.puml` covered a cross-cutting concept or Sphinx-Needs traceability view cleanly for a slide, we authored two PlantUML diagrams and three Graphviz DOT diagrams:
    - `diagrams/source/02_end_to_end_data_flows.puml` — unifies C++/Rust frontends, `CompositeRecorder`, all 5 `LogMode`s, pure-Rust `stdout_logger`, `datarouter`, and all output sinks.
    - `diagrams/source/06_slot_and_log_record_memory_model.puml` — visualizes `SlotHandle` → `CircularAllocator<LogRecord>` → `Slot<LogRecord>` → `LogRecord` (`verbose_payload_` referencing `log_entry_.payload`).
-3. **Exact mapping of reused diagrams to upstream sources**:
+   - `diagrams/source/17_sphinx_needs_metamodel.dot` — generic Eclipse S-Core Sphinx-Needs linkage metamodel derived from `score_docs_as_code` `9.2.0` `metamodel.yaml`.
+   - `diagrams/source/18_logging_traceability_current_main.dot` — concrete cross-repo Sphinx-Needs dependency graph for logging on `main` (`623a8884`, pre-Issue #309), highlighting existing traceability gaps.
+   - `diagrams/source/19_logging_traceability_issue_309.dot` — updated cross-repo Sphinx-Needs dependency graph incorporating the Issue #309 feature architecture changes (`docs/feature-architecture-diagrams-309` @ `8d80622f`).
+3. **Exact mapping of reused and custom diagrams to upstream sources**:
 
 | Local File (`diagrams/source/`) | Upstream Source Path |
 |---|---|
@@ -67,11 +72,14 @@ Instead of summarizing requirements from memory, we extracted every requirement 
 | `14_client_session_interaction_sequence.puml` | `logging-fork/score/datarouter/doc/design/uml/client_session_interaction_sequence.puml` |
 | `15_datarouter_init_and_processing.puml` | `logging-fork/score/datarouter/doc/design/uml/datarouter_initialization_processing_sequence.puml` |
 | `16_dlt_message_filtering_backend.puml` | `logging-fork/score/datarouter/doc/design/uml/dlt_message_filtering_backend.puml` |
+| `17_sphinx_needs_metamodel.dot` | *Custom Graphviz DOT (derived from `score_docs_as_code` 9.2.0 `metamodel.yaml`)* |
+| `18_logging_traceability_current_main.dot` | *Custom Graphviz DOT (extracted from `score_platform` 0.7.8, `logging-fork` `main` @ `623a8884`, `baselibs-fork` `main` @ `2bc0dbaa`)* |
+| `19_logging_traceability_issue_309.dot` | *Custom Graphviz DOT (extracted from `score_platform` 0.7.8, `logging-fork` `docs/feature-architecture-diagrams-309` @ `8d80622f`, `baselibs-fork` `main` @ `2bc0dbaa`)* |
 
 4. **Rendering & Visual QA**:
-   - Rendered all 16 diagrams to both **PNG** (for direct PowerPoint/Copilot embedding) and **SVG** (for lossless scaling) using [`scripts/render_diagrams.sh`](scripts/render_diagrams.sh), which automatically finds `plantuml` in `$PATH` or falls back to the native PlantUML binary cached by `@score_docs_as_code` in `~/.cache/bazel`.
-   - Normalized filenames so every `NN_name.puml` maps 1:1 to `NN_name.png` and `NN_name.svg` (overriding PlantUML's default of naming outputs after `@startuml <id>`).
-   - Visually inspected the rendered custom PNGs to confirm readability, no overlapping labels, and clean slide proportions.
+   - Rendered all 19 diagrams (16 PlantUML + 3 Graphviz DOT) to both **PNG** (for direct PowerPoint/Copilot embedding) and **SVG** (for lossless scaling) using [`scripts/render_diagrams.sh`](scripts/render_diagrams.sh), which automatically finds `plantuml` (or falls back to the native PlantUML binary cached by `@score_docs_as_code` in `~/.cache/bazel`) and Graphviz `dot`.
+   - Normalized PlantUML filenames so every `NN_name.puml` maps 1:1 to `NN_name.png` and `NN_name.svg` (overriding PlantUML's default of naming outputs after `@startuml <id>`).
+   - Visually inspected all custom PNGs (including the three Graphviz traceability graphs) to confirm readability, zero Graphviz warnings, no overlapping labels, and clean slide proportions.
 
 ### Step 4 — Curating Code Snippets
 We extracted 11 focused, slide-sized snippets into `code_snippets/`, stripping boilerplate license headers and Coverity comments while preserving exact symbol names, types, and source file + line-number provenance headers at the top of each snippet.
@@ -79,7 +87,7 @@ We extracted 11 focused, slide-sized snippets into `code_snippets/`, stripping b
 ### Step 5 — Designing the Playbook for Generative AI (Copilot)
 `PLAYBOOK.md` was structured specifically for downstream AI slide generation:
 - Explicit **global style rules** (palette matched to the diagram colors, font minimums, layout guidance).
-- **22 focused slides** so dense topics (like 45 component requirements or the shared-memory + watchdog protocol) are split cleanly instead of crammed onto unreadable slides.
+- **25 focused slides** so dense topics (like 45 component requirements, the shared-memory + watchdog protocol, and Sphinx-Needs traceability across metamodel / `main` / Issue #309) are split cleanly instead of crammed onto unreadable slides.
 - Explicit separation of **On-Slide Content** (short, scannable) vs. **Speaker Notes** (deep technical context).
 - Exact relative paths to every diagram (`diagrams/rendered/png/*.png`), code snippet (`code_snippets/*`), and requirements sheet (`requirements/*.md`).
 
@@ -89,9 +97,9 @@ We extracted 11 focused, slide-sized snippets into `code_snippets/`, stripping b
 
 When `eclipse-score/baselibs` or `eclipse-score/logging` evolves, follow this checklist to refresh the presentation cleanly:
 
-1. **Check for upstream drift** since the baseline commits (`280f58a` in `logging`, `2bc0dbaa` in `baselibs`):
+1. **Check for upstream drift** since the baseline commits (`623a8884` / `8d80622f` in `logging`, `2bc0dbaa` in `baselibs`):
    ```bash
-   git -C ../logging-fork log --oneline 280f58a..HEAD -- docs/ score/mw/log/ score/datarouter/
+   git -C ../logging-fork log --oneline 623a8884..HEAD -- docs/ score/mw/log/ score/datarouter/
    git -C ../baselibs-fork log --oneline 2bc0dbaa..HEAD -- score/mw/log/ score/log_rust/
    ```
 2. **Refresh requirements** if any `.rst` or `.trlc` files changed:

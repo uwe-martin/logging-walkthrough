@@ -1,0 +1,177 @@
+digraph score_sphinx_linkages {
+    rankdir=TB;
+    compound=true;
+    splines=true;
+    nodesep=0.45;
+    ranksep=0.75;
+    fontname="Helvetica";
+    fontsize=13;
+    label="Eclipse S-Core Sphinx-Needs Linkages (metamodel.yaml — score_docs_as_code 9.2.0)\nArrow direction = link attribute owner -> target   |   Solid = mandatory_links   |   Dashed = optional_links   |   Dotted = non-formal";
+    labelloc=t;
+
+    node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, margin="0.14,0.08"];
+    edge [fontname="Helvetica", fontsize=9, color="#444444"];
+
+    // -------------------------------------------------------------------------
+    // 1. REQUIREMENTS TRACK (Left / Top-Down)
+    // -------------------------------------------------------------------------
+    subgraph cluster_req {
+        label="Requirements Track";
+        style="rounded,filled";
+        color="#6C8EBF";
+        fillcolor="#F4F8FD";
+
+        stkh_req [label="stkh_req\nStakeholder Requirement\n(score_platform)", fillcolor="#DAE8FC", color="#6C8EBF"];
+        feat_req [label="feat_req\nFeature Requirement\n(score_platform)", fillcolor="#FFF2CC", color="#D6B656"];
+        comp_req [label="comp_req\nComponent Requirement\n(baselibs / logging)", fillcolor="#D5E8D4", color="#82B366"];
+        aou_req  [label="aou_req\nAssumption of Use\n(Safety Manual)", fillcolor="#F8CECC", color="#B85450"];
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. FEATURE ARCHITECTURE (Top-Middle)
+    // -------------------------------------------------------------------------
+    subgraph cluster_feat_arc {
+        label="Feature Architecture (score_platform + score_logging)";
+        style="rounded,filled";
+        color="#D6B656";
+        fillcolor="#FFFDF4";
+
+        feat             [label="feat\nFeature\n(e.g. feat__log_and_trace)", fillcolor="#FFF2CC", color="#D6B656"];
+        feat_arc_sta     [label="feat_arc_sta\nFeature Static View\n(.. needarch:: draw_feature)", fillcolor="#FFF2CC", color="#D6B656"];
+        feat_arc_dyn     [label="feat_arc_dyn\nFeature Dynamic View\n(.. uml:: sequence)", fillcolor="#FFF2CC", color="#D6B656"];
+        logic_arc_int    [label="logic_arc_int\nLogical Interface\n(log_cpp, shared_memory, ...)", fillcolor="#FFF2CC", color="#D6B656"];
+        logic_arc_int_op [label="logic_arc_int_op\nLogical Interface Op", fillcolor="#FFF2CC", color="#D6B656"];
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. MODULE & COMPONENT ARCHITECTURE (Middle)
+    // -------------------------------------------------------------------------
+    subgraph cluster_comp_arc {
+        label="Module & Component Architecture (score_baselibs + score_logging)";
+        style="rounded,filled";
+        color="#82B366";
+        fillcolor="#F5FBF5";
+
+        mod             [label="mod\nModule\n(e.g. mod__logging)", fillcolor="#D5E8D4", color="#82B366"];
+        comp            [label="comp\nComponent\n(comp__log, comp__mw_log_backend,\ncomp__datarouter)", fillcolor="#D5E8D4", color="#82B366"];
+        comp_arc_sta    [label="comp_arc_sta\nComponent Static View\n(.. needarch:: draw_component)", fillcolor="#D5E8D4", color="#82B366"];
+        comp_arc_dyn    [label="comp_arc_dyn\nComponent Dynamic View\n(.. uml:: sequence)", fillcolor="#D5E8D4", color="#82B366"];
+        real_arc_int    [label="real_arc_int\nRealized Interface\n(C++ / Rust)", fillcolor="#D5E8D4", color="#82B366"];
+        real_arc_int_op [label="real_arc_int_op\nRealized Interface Op", fillcolor="#D5E8D4", color="#82B366"];
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. SAFETY & SECURITY ANALYSES (Right)
+    // -------------------------------------------------------------------------
+    subgraph cluster_safety {
+        label="Safety & Security Analyses";
+        style="rounded,filled";
+        color="#C87D28";
+        fillcolor="#FEF9F2";
+
+        feat_saf [label="feat_saf_fmea / feat_saf_dfa\nFeature FMEA & DFA", fillcolor="#FDEBD0", color="#C87D28"];
+        comp_saf [label="comp_saf_fmea / comp_saf_dfa\nComponent FMEA & DFA", fillcolor="#FDEBD0", color="#C87D28"];
+        sec_ana  [label="feat_sec_ana / comp_sec_ana\nSecurity Analysis", fillcolor="#FDEBD0", color="#C87D28"];
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. DETAILED DESIGN, DECISIONS & IMPLEMENTATION (Bottom-Left)
+    // -------------------------------------------------------------------------
+    subgraph cluster_detail {
+        label="Detailed Design, Decisions & Implementation";
+        style="rounded,filled";
+        color="#9673A6";
+        fillcolor="#FAF6FC";
+
+        document    [label="document\nWork Product Doc\n(doc__*detailed_design,\ndoc__*architecture, checklists)", fillcolor="#E1D5E7", color="#9673A6"];
+        workproduct [label="workproduct\nProcess Work Product\n(wp__feature_arch, wp__component_arch,\nwp__sw_implementation, ...)", fillcolor="#E1D5E7", color="#9673A6"];
+        dec_rec     [label="dec_rec\nDecision Record\n(DR-001, DR-002)", fillcolor="#E1D5E7", color="#9673A6"];
+        code        [label="Source Code & Unit Design Docs\n(.cpp / .h / .rs / .md / .puml)\n(scanned via code_targets)", fillcolor="#EEEEEE", color="#666666"];
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. VERIFICATION & REPORTING (Bottom-Right)
+    // -------------------------------------------------------------------------
+    subgraph cluster_verif {
+        label="Verification & Reporting";
+        style="rounded,filled";
+        color="#3B7EA1";
+        fillcolor="#F2F8FB";
+
+        testcase       [label="testcase\nUnit Tests (GTest RecordProperty)\nComponent Tests (pytest @add_test_properties)", fillcolor="#E8F4FA", color="#3B7EA1"];
+        mod_ver_report [label="mod_ver_report\nModule Verification Report\n(mod_vrep__logging__report)", fillcolor="#E8F4FA", color="#3B7EA1"];
+    }
+
+    // =========================================================================
+    // TOP-DOWN BACKBONE (dir=back keeps visual top-down hierarchy while
+    // preserving exact metamodel arrow direction: child --[attr]--> parent)
+    // =========================================================================
+
+    // Requirements hierarchy (Stakeholder -> Feature -> Component -> AoU)
+    stkh_req -> feat_req [dir=back, label="derived_from", style=dashed];
+    feat_req -> comp_req [dir=back, label="derived_from", style=dashed];
+    feat_req -> aou_req  [label="covers", style=dashed, constraint=false];
+    comp_req -> aou_req  [label="covers", style=dashed];
+
+    // Requirement allocation to Feature / Component
+    feat_req -> feat [label="satisfied_by", style=bold, color="#B85450", constraint=false];
+    comp_req -> comp [label="satisfied_by", style=bold, color="#B85450", constraint=false];
+
+    // Feature Architecture internals (Feature at top -> Views & Logical Interfaces)
+    feat          -> feat_arc_sta     [dir=back, label="belongs_to", style=bold];
+    feat          -> feat_arc_dyn     [dir=back, label="belongs_to", style=bold];
+    feat          -> logic_arc_int    [dir=back, label="included_by", style=bold];
+    feat_arc_sta  -> logic_arc_int    [label="includes", style=bold, constraint=false];
+    logic_arc_int -> logic_arc_int_op [dir=back, label="included_by", style=bold];
+
+    // Feature Architecture -> Feature Requirements (fulfils)
+    feat_arc_sta  -> feat_req [label="fulfils", style=dashed, color="#2E7D32", constraint=false];
+    feat_arc_sta  -> aou_req  [label="fulfils", style=dashed, color="#2E7D32", constraint=false];
+    feat_arc_dyn  -> feat_req [label="fulfils", style=dashed, color="#2E7D32", constraint=false];
+    logic_arc_int -> feat_req [label="fulfils", style=dashed, color="#2E7D32", constraint=false];
+
+    // Feature -> Component & Module decomposition
+    feat             -> comp            [dir=back, label="belongs_to", style=bold];
+    mod              -> comp            [label="includes", style=bold];
+    logic_arc_int    -> comp            [dir=back, label="implements / uses", style=dashed];
+    logic_arc_int_op -> real_arc_int_op [dir=back, label="implements", style=dashed];
+
+    // Component Architecture internals
+    comp         -> comp            [label="consists_of", style=dashed];
+    comp         -> comp_arc_sta    [dir=back, label="belongs_to", style=bold];
+    comp         -> comp_arc_dyn    [dir=back, label="belongs_to", style=bold];
+    comp         -> aou_req         [label="fulfils", style=dashed, color="#2E7D32", constraint=false];
+    comp_arc_sta -> logic_arc_int   [label="uses", style=dashed, constraint=false];
+    comp_arc_sta -> comp_req        [label="fulfils", style=dashed, color="#2E7D32", constraint=false];
+    comp_arc_dyn -> comp_req        [label="fulfils", style=dashed, color="#2E7D32", constraint=false];
+    real_arc_int -> comp_req        [label="fulfils", style=dashed, color="#2E7D32", constraint=false];
+    real_arc_int -> real_arc_int_op [dir=back, label="included_by", style=bold];
+
+    // Detailed Design, Documents & Source Code (bottom-left)
+    comp_arc_sta -> document    [label="no formal metamodel link yet\n(prose / issue #313)", style=dotted, color="#888888"];
+    comp         -> document    [dir=back, label="belongs_to\n(also feat / mod)", style=dashed];
+    document     -> workproduct [label="realizes", style=bold];
+    comp_arc_sta -> dec_rec     [dir=back, label="affects (ANY)", style=dashed];
+    comp_req     -> code        [dir=back, label="source_code_link\n(scanned code_targets)", style=dotted, color="#555555"];
+
+    // Safety & Security Analyses (right)
+    feat_arc_sta -> feat_saf [dir=back, label="violates\n(FMEA also feat_arc_dyn)", style=bold, color="#C87D28"];
+    feat_saf     -> feat_req [label="mitigated_by", style=dashed, color="#C87D28", constraint=false];
+    feat_saf     -> aou_req  [label="mitigated_by", style=dashed, color="#C87D28", constraint=false];
+
+    comp_arc_sta -> comp_saf [dir=back, label="violates\n(FMEA also comp_arc_dyn)", style=bold, color="#C87D28"];
+    comp_saf     -> comp_req [label="mitigated_by", style=dashed, color="#C87D28", constraint=false];
+    comp_saf     -> aou_req  [label="mitigated_by", style=dashed, color="#C87D28", constraint=false];
+
+    feat_req -> sec_ana [dir=back, label="mitigated_by", style=dashed, color="#C87D28"];
+    sec_ana -> comp_req [label="mitigated_by", style=dashed, color="#C87D28", constraint=false];
+
+    // Verification & Reporting (bottom-right)
+    comp_req     -> testcase [dir=back, label="fully_verifies /\npartially_verifies", style=dashed, color="#1565C0"];
+    comp_arc_sta -> testcase [dir=back, label="partially_verifies\n(component tests)", style=dashed, color="#1565C0"];
+    comp_arc_dyn -> testcase [dir=back, label="partially_verifies\n(component tests)", style=dashed, color="#1565C0"];
+
+    testcase       -> mod_ver_report [dir=back, label="evidence / covers", style=dashed, color="#1565C0"];
+    mod_ver_report -> mod            [label="belongs_to", style=bold, color="#1565C0", constraint=false];
+    mod_ver_report -> workproduct    [label="realizes", style=dashed, color="#1565C0", constraint=false];
+}

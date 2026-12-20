@@ -6,7 +6,7 @@ This playbook provides **complete, slide-by-slide instructions** for a generativ
 
 ## Global Instructions for the Presentation Generator (Copilot / AI)
 
-- **Deck Format**: 16:9 widescreen, **22 slides**, technical architecture & implementation walkthrough.
+- **Deck Format**: 16:9 widescreen, **25 slides**, technical architecture & implementation walkthrough.
 - **Audience**: Eclipse S-Core platform developers, software architects, and functional safety / verification engineers.
 - **Color Palette (consistent with all rendered diagrams)**:
   - Primary Accent (`score_baselibs`): Steel Blue `#3B7EA1` (light fill `#E8F4FA`)
@@ -50,6 +50,7 @@ This playbook provides **complete, slide-by-slide instructions** for a generativ
     3. Frontend APIs (C++ & Rust) & Link-Time Plugin Wiring
     4. Slots, Zero-Copy Memory, & All Recorders / Backends
     5. Shared Memory IPC, Datarouter Daemon & Verification
+    6. Docs-as-Code Traceability: Metamodel, Current State & Issue #309 Update
   - **Right Column — Core Design Pillars**:
     - **Zero Runtime Heap Allocation**: Pre-allocated fixed slot pools (`CircularAllocator`) + bounded `VerbosePayload`.
     - **Freedom from Interference (ASIL B)**: Lock-free/non-blocking hot path; QM `datarouter` reads client SHM read-only.
@@ -449,7 +450,64 @@ This playbook provides **complete, slide-by-slide instructions** for a generativ
 
 ---
 
-### Slide 22 — Summary & Backend Comparison Matrix
+### Slide 22 — Docs-as-Code Traceability: Eclipse S-Core Sphinx-Needs Metamodel
+- **Layout**: Full-Width Visual Diagram (72% height) + 3 Compact Bottom Legend/Rule Callouts.
+- **Title**: Eclipse S-Core Traceability Metamodel (`metamodel.yaml`)
+- **Subtitle**: How Sphinx-Needs Links Requirements, Architecture, Safety, Detailed Design & Verification (`score_docs_as_code` 9.2.0)
+- **Visual Asset**: `diagrams/rendered/png/17_sphinx_needs_metamodel.png` *(custom Graphviz DOT diagram derived from `score_docs_as_code/metamodel.yaml`)*
+- **On-Slide Content**:
+  - **Requirements Cascade (Left)**: `stkh_req` ← `:derived_from:` `feat_req` ← `:derived_from:` `comp_req` (plus `aou_req` via `:covers:`), allocated to `feat` / `comp` via mandatory `:satisfied_by:`.
+  - **Architecture & Safety Spine (Center / Right)**:
+    - Feature & Component static/dynamic views (`feat_arc_sta/dyn`, `comp_arc_sta/dyn`) bind via `:belongs_to:` and satisfy requirements via `:fulfils:`.
+    - Logical & realized interfaces (`logic_arc_int`, `real_arc_int`) connect components via `:implements:` / `:uses:`.
+    - Safety analyses (`*_saf_fmea`, `*_saf_dfa`) point via `:violates:` to architecture elements and `:mitigated_by:` to requirements / `aou_req`.
+  - **Verification & Design Boundary (Bottom)**:
+    - Tests (`testcase`) link upward via `fully_verifies` / `partially_verifies` and roll into `mod_ver_report`.
+    - Process documents (`document`) link via `:realizes:` to `workproduct`; **no formal metamodel link** exists yet from `comp_arc_*` down to markdown/unit detailed design (tracked in Issue #313).
+- **Speaker Notes**:
+  Explain that arrow direction in the diagram matches the actual Sphinx-Needs attribute owner (`declaring need -> referenced need`), while solid vs. dashed lines distinguish `mandatory_links` from `optional_links` in `metamodel.yaml`. Note that cross-repository links work via `[[needs.external_needs]]` in `ubproject.toml` importing `needs.json` from upstream Bazel dependencies (`score_platform`, `score_baselibs`).
+
+---
+
+### Slide 23 — Current Logging Traceability & Architecture (`main`, Pre-Issue #309)
+- **Layout**: Top-Heavy Full-Width Architecture Map (70% height) + Compact Gap Summary Strip at Bottom.
+- **Title**: Current Logging Traceability Across All 3 Repositories (`main`)
+- **Subtitle**: Concrete Sphinx-Needs Links in `score_platform` (0.7.8), `score_logging` (`623a8884`), and `score_baselibs` (`2bc0dbaa`)
+- **Visual Asset**: `diagrams/rendered/png/18_logging_traceability_current_main.png` *(custom Graphviz DOT diagram generated from `main`)*
+- **On-Slide Content**:
+  - **Three-Repo Concrete Ownership**:
+    - `score_platform`: `feat__log_and_trace`, 46 logging `feat_req`s, public C++ & Rust `logic_arc_int`s.
+    - `score_baselibs`: `comp__log` (18 `comp_req`s, 1 top-level `comp_arc_sta`, plus 6 `comp_arc_sta` & 9 `comp_arc_dyn` views inside `detailed_design/*.rst`, 5 unlinked `aou_req`s).
+    - `score_logging`: `feat_arc_sta__logging__static_view`, `mod__logging` (grouping all 3 components across repos), `comp__mw_log_backend` (18 `comp_req`s + 2 internal `logic_arc_int`s), `comp__datarouter` (9 `comp_req`s), and cross-repo component tests.
+  - **Key Gaps Identified on `main` (Red Dashed Boxes)**:
+    1. **Feature Architecture Gap (Issue #309)**: `feat_arc_sta__logging__static_view` fulfils only **2/46** `feat_req`s (`asil_support`, `log_sources_user_app`), omits Rust/SHM/`msg_client` interfaces, lacks `:tags: logging`, and has **zero** `feat_arc_dyn__*` views.
+    2. **Interface & Component Gaps**: No component declares `:implements:` on `logic_arc_int__log_rust__logging_rust`; `comp__log` has no `:implements:` link; 3 `comp_req`s lack `comp_arc_*` coverage (`remote_backend_activation`, `compat_os`, `timestamp_local`).
+    3. **Safety & Detailed-Design Gaps**: `fmea.rst` / `dfa.rst` in both repos are still unfilled templates; `score_baselibs` has a tag mismatch (`+tags: logging` vs. `:tags: log`); `design/*.md` is unlinked (Issue #313).
+- **Speaker Notes**:
+  Point out the cross-repository verification links: pytest component tests in `score_logging/score/test/component/` reach across repo boundaries to verify `comp_arc_sta__log__static_view` and `comp_arc_*__log__cpp_*` in `score_baselibs`, plus a direct `fully_verifies` link on `feat_req__logging__log_sinks_console`. Use the red dashed boxes to motivate the Issue #309 fix on the next slide.
+
+---
+
+### Slide 24 — Proposed Feature Architecture Update (Issue #309)
+- **Layout**: Top-Heavy Full-Width Architecture Map (68% height) + Structured Change Summary Strip (Before vs. After).
+- **Title**: Proposed Feature Architecture Update — Closing Issue #309
+- **Subtitle**: Updated Linkages on Branch `docs/feature-architecture-diagrams-309` (`8d80622f`) — Verified with `//:docs_check` & `//:docs`
+- **Visual Asset**: `diagrams/rendered/png/19_logging_traceability_issue_309.png` *(custom Graphviz DOT diagram highlighting Issue #309 updates in bright teal/cyan)*
+- **On-Slide Content**:
+  - **Expanded Static View (`feat_arc_sta__logging__static_view` — ASIL B)**:
+    - `:includes:` expanded from 1 → **all 4** logging interfaces (`log_cpp`, `log_rust`, `shared_memory`, `datarouter_msg_client`).
+    - `:fulfils:` expanded from 2 → **5** `feat_req`s (`log_sources_user_app`, `asil_support`, `compat_dlt`, `resource_runtime`, `resource_performance`).
+  - **3 New Dynamic Views (`feat_arc_dyn__*`, each with PlantUML sequence diagram)**:
+    1. `feat_arc_dyn__logging__backend_activation` (`QM`) → `config_on_demand` (`feat_backend_activation_sequence.puml`).
+    2. `feat_arc_dyn__logging__filtering_and_routing` (`QM`) → `severity_levels`, `filtering_log_levels`, `log_sinks_console`, `log_sinks_network`, `compat_dlt`, `resource_performance` (`feat_log_filtering_and_routing_sequence.puml`).
+    3. `feat_arc_dyn__logging__error_isolation` (`ASIL_B`) → `error_handling_isolation`, `asil_support`, `resource_runtime` (`feat_error_isolation_sequence.puml`).
+  - **Impact**: Feature-level coverage rises from **2 → 11** `feat_req`s (**all 10 Issue #309 requirements fulfilled**); `.. needextend::` adds `:+tags: logging` to both `feat_arc_sta` and `feat_arc_dyn` so inspection and safety-planning tables populate cleanly.
+- **Speaker Notes**:
+  Highlight why three focused `feat_arc_dyn` views were chosen over four: severity levels, two-tier filtering, console/network routing, DLT formatting, and performance share one cohesive runtime log-call flow, while backend activation (init-time) and error isolation (ASIL-B/QM fault containment) represent distinct operational flows. Note that remaining pre-existing gaps outside Issue #309's scope (e.g., Rust `:implements:`, FMEA/DFA templates, Issue #313) remain visibly tracked in red for follow-up issues.
+
+---
+
+### Slide 25 — Summary & Backend Comparison Matrix
 - **Layout**: Full-Width Comparison Table + 3 Closing Takeaway Callouts.
 - **Title**: Summary: Complete Logging Modes Comparison
 - **On-Slide Content**:
